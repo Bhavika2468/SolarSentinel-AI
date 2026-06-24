@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolarSentinel AI — Mission Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#050816;
+      --panel:#0B1220;
+      --accent:#FF8C00;
+      --warning:#FF5C00;
+      --text:#FFFFFF;
+      --muted:rgba(255,255,255,.72);
+      --border:rgba(255,255,255,.08);
+      --good:#27e39b;
+      --elev:#ffcc66;
+      --warn:#ff8a3d;
+      --crit:#ff3b30;
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      --radius:16px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1200px 800px at 70% -10%, rgba(255,140,0,.22), transparent 60%),
+        radial-gradient(900px 650px at 20% 15%, rgba(90,140,255,.16), transparent 58%),
+        radial-gradient(650px 450px at 60% 55%, rgba(255,140,0,.08), transparent 62%),
+        var(--bg);
+      color:var(--text);
+      overflow-x:hidden;
+    }
+
+    /* App shell */
+    .app{
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:18px 22px;
+      border-bottom:1px solid var(--border);
+      background: rgba(5,8,22,.55);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top:0;
+      z-index:50;
+    }
+
+    .brand{
+      display:flex;
+      gap:14px;
+      align-items:center;
+    }
+
+    .logo{
+      width:38px;height:38px;border-radius:12px;
+      background: linear-gradient(135deg, rgba(255,140,0,.95), rgba(90,140,255,.35));
+      box-shadow: 0 0 0 1px rgba(255,255,255,.10), 0 18px 40px rgba(255,140,0,.18);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo:before{
+      content:"";
+      position:absolute;
+      inset:-30px;
+      background: conic-gradient(from 120deg, rgba(255,255,255,.0), rgba(255,255,255,.20), rgba(255,255,255,0));
+      animation: spin 5.5s linear infinite;
+    }
+    @keyframes spin{ to{ transform:rotate(360deg);} }
+
+    .brand h1{
+      font-size:14px;
+      margin:0;
+      letter-spacing:.6px;
+      text-transform:uppercase;
+      color:rgba(255,255,255,.92);
+      font-weight:700;
+    }
+    .brand .sub{
+      font-size:12px;
+      margin-top:2px;
+      color:var(--muted);
+      font-weight:400;
+    }
+
+    .nav-actions{ display:flex; gap:10px; align-items:center; justify-content:flex-end; }
+
+    .btn{
+      border:1px solid var(--border);
+      background: rgba(11,18,32,.55);
+      color:rgba(255,255,255,.92);
+      padding:10px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:600;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: rgba(255,255,255,.16); background: rgba(11,18,32,.75); }
+
+.btn.primary{
+      border-color: rgba(255,140,0,.55);
+      background: linear-gradient(135deg, rgba(255,140,0,.42), rgba(255,140,0,.12));
+      box-shadow: 0 0 0 1px rgba(255,140,0,.18), 0 12px 40px rgba(255,140,0,.10);
+    }
+
+    .btn.primary:before{
+      content:"";
+      position:absolute;
+      inset:-1px;
+      border-radius:12px;
+      pointer-events:none;
+      background: radial-gradient(220px 80px at 20% 20%, rgba(255,255,255,.20), rgba(255,255,255,0) 60%);
+      opacity:.9;
+    }
+
+    .wrap{
+      width:min(1180px, 100%);
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    @media (max-width: 980px){
+      .wrap{ padding: 16px; }
+    }
+
+    @media (max-width: 520px){
+      .wrap{ padding: 12px; }
+    }
+
+    .grid{
+      display:grid;
+      gap:16px;
+    }
+
+    .hero{
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap:18px;
+      align-items:stretch;
+    }
+    @media (max-width: 980px){
+      .hero{ grid-template-columns:1fr; }
+    }
+
+    .card{
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, rgba(11,18,32,.78), rgba(11,18,32,.42));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    .card.pad{ padding:18px; }
+
+    .hero-left{
+      position:relative;
+      overflow:hidden;
+      padding:22px;
+    }
+
+    .hero-left:before{
+      content:"";
+      position:absolute;
+      width:760px;height:760px;
+      border-radius:50%;
+      left:-350px; top:-430px;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.20), rgba(255,140,0,.50) 35%, rgba(255,140,0,.0) 70%);
+      filter: blur(2px);
+      opacity:.9;
+      animation: glowPulse 4.2s ease-in-out infinite;
+    }
+
+    @keyframes glowPulse{
+      0%,100%{ transform: translateY(0) scale(1); opacity:.88; }
+      50%{ transform: translateY(10px) scale(1.03); opacity:1; }
+    }
+
+    .sun-wrap{
+      position:absolute;
+      right:14px;
+      top:-28px;
+      width:260px;
+      height:260px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, #fff7c8 0%, #ffd36b 18%, #ffb21f 45%, rgba(255,140,0,.1) 70%);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.10),
+        0 0 50px rgba(255,140,0,.35),
+        0 0 120px rgba(255,140,0,.20);
+      animation: sunDrift 7s ease-in-out infinite;
+    }
+    @keyframes sunDrift{
+      0%,100%{ transform: translateY(0) scale(1);} 
+      50%{ transform: translateY(10px) scale(1.03);} 
+    }
+
+    .sun-wrap:before{
+      content:"";
+      position:absolute;
+      inset:-30px;
+      border-radius:50%;
+      border:1px solid rgba(255,140,0,.22);
+      background: conic-gradient(from 180deg, rgba(255,255,255,0), rgba(255,140,0,.35), rgba(255,255,255,0));
+      filter: blur(1px);
+      animation: spin 10s linear infinite;
+      opacity:.85;
+    }
+
+    .sun-lines{
+      width:200px;height:200px;
+      border-radius:50%;
+      background: radial-gradient(circle at center, rgba(255,255,255,.35), rgba(255,255,255,0) 60%);
+      position:relative;
+      opacity:.9;
+    }
+    .sun-lines:after{
+      content:"";
+      position:absolute;
+      inset:0;
+      border-radius:50%;
+      background:
+        repeating-conic-gradient(from 0deg, rgba(255,255,255,.0) 0deg 10deg, rgba(255,255,255,.14) 10deg 12deg);
+      mask: radial-gradient(circle at center, rgba(0,0,0,1) 0 52%, rgba(0,0,0,0) 66%);
+      animation: spin 6s linear infinite;
+      opacity:.65;
+    }
+
+    .hero-title{
+      position:relative;
+      z-index:2;
+    }
+    .kicker{
+      font-size:12px;
+      letter-spacing:.5px;
+      color:rgba(255,255,255,.80);
+      text-transform:uppercase;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      margin-bottom:10px;
+    }
+    .kicker .dot{
+      width:8px;height:8px;border-radius:50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255,140,0,.18);
+    }
+
+    .hero h2{
+      margin:0;
+      font-size:34px;
+      line-height:1.1;
+      letter-spacing:.2px;
+    }
+    .hero p{
+      margin:10px 0 18px;
+      color:var(--muted);
+      font-size:14.5px;
+      line-height:1.55;
+      max-width:60ch;
+    }
+
+    .hero-actions{ display:flex; gap:12px; flex-wrap:wrap; }
+
+    .hero-right{
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .stats-title{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .stats-title h3{ margin:0; font-size:14px; letter-spacing:.4px; text-transform:uppercase; color:rgba(255,255,255,.85);} 
+
+    .status-chip{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(5,8,22,.45);
+      color:rgba(255,255,255,.88);
+      font-size:12px;
+      font-weight:600;
+      user-select:none;
+    }
+
+    .chip-pulse{
+      width:9px;height:9px;border-radius:50%;
+      background: var(--accent);
+      position:relative;
+    }
+    .chip-pulse:after{
+      content:"";
+      position:absolute; inset:-8px;
+      border-radius:50%;
+      border:1px solid rgba(255,140,0,.35);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse{
+      0%,100%{ transform:scale(.8); opacity:.35; }
+      50%{ transform:scale(1.2); opacity:.75; }
+    }
+
+    .stats-cards{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+    @media (max-width: 520px){ .stats-cards{ grid-template-columns:1fr; } }
+
+    .stat{
+      padding:14px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(11,18,32,.4);
+      position:relative;
+      overflow:hidden;
+    }
+    .stat:before{
+      content:"";
+      position:absolute;
+      inset:-1px;
+      background: radial-gradient(300px 120px at 20% 0%, rgba(255,140,0,.18), transparent 55%);
+      pointer-events:none;
+    }
+    .stat .label{ color:rgba(255,255,255,.78); font-size:12.5px; font-weight:600; }
+    .stat .value{ margin-top:8px; font-weight:800; font-size:20px; letter-spacing:.2px; }
+
+    .value.high{ color: #ffd36b; }
+
+    /* Sections */
+    .section{
+      margin-top:18px;
+    }
+
+    .section h3{
+      margin:0 0 12px;
+      font-size:14px;
+      letter-spacing:.4px;
+      text-transform:uppercase;
+      color:rgba(255,255,255,.86);
+    }
+
+    .about-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:16px;
+      align-items:stretch;
+    }
+    @media (max-width: 980px){ .about-grid{ grid-template-columns:1fr; } }
+
+    .timeline{
+      padding:18px;
+      position:relative;
+    }
+    .timeline ol{ margin:0; padding-left:18px; display:flex; flex-direction:column; gap:12px; }
+    .timeline li{ color:rgba(255,255,255,.86); font-weight:600; list-style: none; position:relative; padding-left:18px; }
+    .timeline li:before{
+      content:"";
+      position:absolute; left:0; top:7px;
+      width:10px;height:10px;border-radius:50%;
+      background: rgba(255,140,0,.95);
+      box-shadow: 0 0 0 3px rgba(255,140,0,.18);
+    }
+    .timeline .connector{
+      position:absolute; left:22px; top:22px; bottom:22px;
+      width:2px; background: linear-gradient(180deg, rgba(255,140,0,.35), rgba(255,255,255,.0));
+      opacity:.7;
+    }
+
+    .timeline .step{
+      animation: stepIn .65s ease both;
+    }
+    @keyframes stepIn{ from{ opacity:0; transform: translateX(-8px);} to{ opacity:1; transform: translateX(0);} }
+
+    /* Mission control */
+    .hidden{ display:none !important; }
+
+    .dashboard-header{
+      padding:16px 18px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+    }
+
+    .page-title{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .page-title .big{ font-size:18px; font-weight:800; letter-spacing:.2px; }
+    .page-title .small{ color:var(--muted); font-size:12.5px; }
+
+    .pulse-line{ height:10px; width:220px; border-radius:999px; border:1px solid var(--border); background: rgba(5,8,22,.45); position:relative; overflow:hidden; }
+    .pulse-line:before{
+      content:"";
+      position:absolute; inset:-20px;
+      background: linear-gradient(90deg, transparent, rgba(255,140,0,.45), transparent);
+      transform: translateX(-120%);
+      animation: sweep 2.2s ease-in-out infinite;
+    }
+    @keyframes sweep{ 0%{ transform: translateX(-120%);} 50%{ transform: translateX(0%);} 100%{ transform: translateX(120%);} }
+
+    .status-grid{
+      grid-template-columns: repeat(4, 1fr);
+    }
+    @media (max-width: 980px){ .status-grid{ grid-template-columns: repeat(2,1fr);} }
+    @media (max-width: 520px){ .status-grid{ grid-template-columns: 1fr;} }
+
+    .metric{
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      min-height:110px;
+    }
+    .metric .cap{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .metric .cap span{ font-size:12px; color:rgba(255,255,255,.78); font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+    .badge{
+      padding:7px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(5,8,22,.35);
+      color:rgba(255,255,255,.9);
+      font-weight:800;
+      font-size:12px;
+    }
+    .badge.high{ border-color: rgba(255,204,102,.35); color:#ffd36b; }
+
+    .metric .big{
+      font-size:28px;
+      font-weight:900;
+      letter-spacing:.3px;
+    }
+    .metric .sub{
+      color:var(--muted);
+      font-size:12.5px;
+      margin-top:auto;
+    }
+
+    .split{
+      grid-template-columns: 1.1fr .9fr;
+    }
+    @media (max-width: 980px){ .split{ grid-template-columns: 1fr; } }
+
+    .charts-grid{
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width: 980px){ .charts-grid{ grid-template-columns: 1fr; } }
+
+    canvas{ width:100% !important; height: 290px !important; }
+    @media (max-width: 980px){
+      canvas{ height: 240px !important; }
+    }
+    @media (max-width: 520px){
+      canvas{ height: 200px !important; }
+    }
+
+    .nav-actions{ flex-wrap:wrap; justify-content:flex-end; }
+    @media (max-width: 520px){
+      .topbar{ padding:14px 14px; }
+      .btn{ padding:9px 12px; }
+    }
+
+    /* Dashboard layout tightening for small screens */
+    @media (max-width: 980px){
+      .charts-grid{ grid-template-columns: 1fr; }
+      .split{ grid-template-columns: 1fr; }
+      canvas{ height: 230px !important; }
+    }
+    @media (max-width: 520px){
+      .status-grid{ grid-template-columns: 1fr 1fr; }
+      .risk-grid{ grid-template-columns: 1fr; }
+      .copilot .chat-log{ height: 210px; }
+      .charts-grid canvas{ height: 190px !important; }
+    }
+
+
+
+    .legend{
+      display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;
+      color:rgba(255,255,255,.86);
+      font-size:12px;
+    }
+    .key{ display:flex; align-items:center; gap:8px; }
+    .swatch{ width:10px; height:10px; border-radius:3px; background: var(--accent);} 
+
+    .glow{
+      animation: glowCard 1.8s ease-in-out infinite;
+    }
+    @keyframes glowCard{
+      0%,100%{ box-shadow: 0 18px 50px rgba(0,0,0,.45), 0 0 0 rgba(255,140,0,0); }
+      50%{ box-shadow: 0 18px 50px rgba(0,0,0,.45), 0 0 32px rgba(255,140,0,.22); }
+    }
+
+    /* Alerts */
+    .alert-list{ padding:14px; }
+    .alert-item{ padding:10px 12px; border:1px solid var(--border); border-radius:12px; background: rgba(11,18,32,.35); display:flex; justify-content:space-between; gap:12px; }
+    .alert-item + .alert-item{ margin-top:10px; }
+    .sev{ font-weight:900; }
+    .sev.safe{ color: var(--good); }
+    .sev.elev{ color: var(--elev); }
+    .sev.warn{ color: var(--warn); }
+    .sev.crit{ color: var(--crit); }
+    .alert-meta{ color:var(--muted); font-size:12.5px; font-weight:700; }
+
+    /* Copilot */
+    .copilot{ display:flex; flex-direction:column; height:100%; }
+    .chat-log{
+      padding:14px;
+      height: 250px;
+      overflow:auto;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .msg{ padding:10px 12px; border-radius:14px; border:1px solid var(--border); background: rgba(11,18,32,.35); color:rgba(255,255,255,.92); }
+    .msg.user{ align-self:flex-end; border-color: rgba(255,140,0,.30); background: rgba(255,140,0,.10); }
+    .msg.ai{ align-self:flex-start; }
+    .chat-actions{ padding:14px; border-top:1px solid var(--border); display:flex; gap:10px; align-items:flex-end; }
+    textarea{
+      width:100%;
+      min-height:44px;
+      max-height:120px;
+      resize:none;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(5,8,22,.45);
+      color:rgba(255,255,255,.92);
+      outline:none;
+    }
+    textarea::placeholder{ color:rgba(255,255,255,.45); }
+
+    /* Risk assessment */
+    .risk-grid{ grid-template-columns: repeat(2,1fr); }
+    @media (max-width: 520px){ .risk-grid{ grid-template-columns:1fr; } }
+
+    .risk-card{ padding:16px; }
+    .risk-card .top{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .risk-card .top .name{ font-weight:900; }
+    .risk-score{ font-weight:1000; }
+    .risk-score.safe{ color: var(--good); }
+    .risk-score.elev{ color: var(--elev); }
+    .risk-score.warn{ color: var(--warn); }
+    .risk-score.crit{ color: var(--crit); }
+
+    .bar{
+      margin-top:12px;
+      height:12px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(5,8,22,.45);
+      overflow:hidden;
+    }
+    .fill{ height:100%; width:50%; background: linear-gradient(90deg, rgba(255,140,0,.65), rgba(255,140,0,.15)); }
+
+    /* Footer */
+    .footer{
+      color:rgba(255,255,255,.55);
+      font-size:12px;
+      padding:22px;
+      text-align:center;
+    }
+
+    /* Transition */
+    .fade-in{ animation: fadeIn .35s ease both; }
+    @keyframes fadeIn{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform: translateY(0);} }
+
+    /* Scroll animations (no library) */
+    .reveal{
+      opacity:0;
+      transform: translateY(10px);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+    .reveal.is-visible{
+      opacity:1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ scroll-behavior:auto !important; }
+      .logo:before{ animation:none !important; }
+      .sun-wrap:before{ animation:none !important; }
+      .sun-wrap{ animation:none !important; }
+      .glow{ animation:none !important; }
+      .chip-pulse:after{ animation:none !important; }
+      .timeline .step{ animation:none !important; }
+      .reveal{ transition:none !important; }
+      .fade-in{ animation:none !important; }
+      .pulse-line:before{ animation:none !important; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>SolarSentinel AI</h1>
+          <div class="sub">AI-Powered Solar Flare Forecasting • Aditya-L1</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn" id="btnArch" type="button">View Architecture</button>
+        <button class="btn primary" id="btnDash" type="button">Launch Dashboard</button>
+      </div>
+    </div>
+
+    <!-- LANDING (Mission control “spaces”) -->
+    <main id="landing" class="wrap fade-in">
+      <section class="hero">
+        <div class="card hero-left">
+          <div class="sun-wrap" aria-hidden="true"><div class="sun-lines"></div></div>
+          <div class="hero-title">
+            <div class="kicker"><span class="dot"></span> Space Weather Mission Control System</div>
+            <h2>SolarSentinel AI</h2>
+            <p><b>AI-Powered Solar Flare Forecasting</b> using <b>Aditya-L1</b><br/>Forecast. Detect. Protect.</p>
+            <div class="hero-actions">
+              <button class="btn primary" id="heroLaunch" type="button">Launch Dashboard</button>
+              <button class="btn" id="heroArch" type="button">View Architecture</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card hero-right">
+          <div class="stats-title">
+            <h3>Mission Snapshot</h3>
+            <div class="status-chip"><span class="chip-pulse"></span> Live Simulated Feeds</div>
+          </div>
+          <div class="stats-cards">
+            <div class="stat"><div class="label">Solar Activity Level</div><div class="value high" id="statActivity">HIGH</div></div>
+            <div class="stat"><div class="label">Active Monitoring</div><div class="value" id="statMonitoring">24/7</div></div>
+            <div class="stat"><div class="label">Forecast Accuracy</div><div class="value" id="statAcc">91%</div></div>
+            <div class="stat"><div class="label">Lead Time</div><div class="value" id="statLead">42 Minutes</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="about-grid">
+          <div class="card pad">
+            <h3>Sensor & AI Pipeline</h3>
+            <div class="legend" style="margin-top:0">
+              <div class="key"><span class="swatch" style="background:rgba(255,140,0,.9)"></span> Aditya-L1</div>
+              <div class="key"><span class="swatch" style="background:rgba(90,140,255,.8)"></span> SoLEXS</div>
+              <div class="key"><span class="swatch" style="background:rgba(255,255,255,.65)"></span> HEL1OS</div>
+              <div class="key"><span class="swatch" style="background:rgba(255,140,0,.35)"></span> AI Forecasting</div>
+            </div>
+            <p style="margin:14px 0 0;color:rgba(255,255,255,.72);line-height:1.6;font-size:14px">
+              This frontend prototype simulates a full mission control loop: sensing → feature extraction → transformer/LSTM-style inference →
+              risk assessment → operator-ready alerts.
+            </p>
+          </div>
+
+          <div class="card timeline">
+            <div class="connector" aria-hidden="true"></div>
+            <h3>Animated Timeline</h3>
+            <ol>
+              <li class="step" style="animation-delay:0ms">Aditya-L1 (Solar Observations)</li>
+              <li class="step" style="animation-delay:120ms">SoLEXS + HEL1OS (X-Ray Streams)</li>
+              <li class="step" style="animation-delay:240ms">Data Processing & Feature Extraction</li>
+              <li class="step" style="animation-delay:360ms">Forecast Engine (LSTM/Transformer)</li>
+              <li class="step" style="animation-delay:480ms">Alerts + Mission Dashboard</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- DASHBOARD -->
+    <main id="dashboard" class="wrap hidden fade-in">
+      <div class="card">
+        <div class="dashboard-header">
+          <div class="page-title">
+            <div class="big">Mission Control Dashboard</div>
+            <div class="small">Current status + live X-ray monitoring • simulated data</div>
+          </div>
+          <div class="pulse-line" aria-hidden="true"></div>
+        </div>
+
+        <div class="grid status-grid" style="padding:16px 16px 0;">
+          <div class="card metric"><div class="cap"><span>Solar Activity</span><div class="badge high">HIGH</div></div><div class="big" id="dashSolar">HIGH</div><div class="sub">Magnetic environment indicates active regions.</div></div>
+          <div class="card metric"><div class="cap"><span>Flare Probability</span><div class="badge">Now</div></div><div class="big" id="dashProb">87%</div><div class="sub">Calculated from SoLEXS/HEL1OS trends.</div></div>
+          <div class="card metric"><div class="cap"><span>Predicted Class</span><div class="badge">Spectral</div></div><div class="big" id="dashClass">M-Class</div><div class="sub">Based on peak X-ray morphology.</div></div></div>
+          <div class="card metric"><div class="cap"><span>Lead Time</span><div class="badge">Forecast</div></div><div class="big" id="dashLead2">42 Minutes</div><div class="sub">ETA window indicates Earth impact risk.</div></div>
+        </div>
+
+        <div class="grid split" style="padding:16px;">
+          <div class="card pad">
+            <h3>Live X-Ray Monitoring</h3>
+            <div class="grid charts-grid">
+              <div>
+                <canvas id="chartSolexs"></canvas>
+                <div class="legend"><div class="key"><span class="swatch" style="background:rgba(255,140,0,.9)"></span> SoLEXS</div></div>
+                <div style="color:rgba(255,255,255,.65);font-size:12.5px;margin-top:6px">Soft X-ray intensity</div>
+              </div>
+              <div>
+                <canvas id="chartHelios"></canvas>
+                <div class="legend"><div class="key"><span class="swatch" style="background:rgba(90,140,255,.9)"></span> HEL1OS</div></div>
+                <div style="color:rgba(255,255,255,.65);font-size:12.5px;margin-top:6px">Hard X-ray intensity</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card pad">
+            <h3>Combined Chart</h3>
+            <canvas id="chartCombined"></canvas>
+            <div class="legend">
+              <div class="key"><span class="swatch" style="background:rgba(255,140,0,.9)"></span> Soft</div>
+              <div class="key"><span class="swatch" style="background:rgba(90,140,255,.9)"></span> Hard</div>
+              <div class="key"><span class="swatch" style="background:rgba(255,255,255,.35)"></span> Forecast Window</div>
+            </div>
+            <div style="color:rgba(255,255,255,.65);font-size:12.5px;margin-top:6px">
+              Shaded region marks the simulated forecast window.
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr; padding:0 16px 16px; gap:16px;">
+          <div class="card pad glow">
+            <h3>Solar Flare Prediction Center</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px">
+              <div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(5,8,22,.35)">
+                <div style="color:rgba(255,255,255,.75);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.35px">Predicted Event</div>
+                <div style="font-size:18px;font-weight:1000;margin-top:8px">M-Class Flare</div>
+                <div style="color:rgba(255,255,255,.7);font-size:12.5px;margin-top:8px">Animated glow indicates active alerting.</div>
+              </div>
+              <div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(5,8,22,.35)">
+                <div style="color:rgba(255,255,255,.75);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.35px">Probability</div>
+                <div style="font-size:20px;font-weight:1000;margin-top:8px" id="pcProb">87%</div>
+                <div style="color:rgba(255,255,255,.75);font-size:12.5px;margin-top:8px">ETA <b id="pcEta">42 Minutes</b></div>
+                <div style="color:rgba(255,255,255,.75);font-size:12.5px;margin-top:4px">Confidence <b id="pcConf">91%</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card pad">
+            <h3>AI Explainability Panel</h3>
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+              <div>
+                <div style="display:flex;justify-content:space-between;gap:10px;color:rgba(255,255,255,.85);font-weight:800;font-size:13px">
+                  <span>↑ Soft X-ray intensity</span><span id="ex1">High</span>
+                </div>
+                <div class="bar"><div class="fill" style="width:82%"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;gap:10px;color:rgba(255,255,255,.85);font-weight:800;font-size:13px">
+                  <span>↑ Hard X-ray spike</span><span id="ex2">Peak</span>
+                </div>
+                <div class="bar"><div class="fill" style="width:90%;background:linear-gradient(90deg, rgba(90,140,255,.85), rgba(90,140,255,.15))"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;gap:10px;color:rgba(255,255,255,.85);font-weight:800;font-size:13px">
+                  <span>↑ Historical precursor match</span><span id="ex3">Strong</span>
+                </div>
+                <div class="bar"><div class="fill" style="width:73%"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;gap:10px;color:rgba(255,255,255,.85);font-weight:800;font-size:13px">
+                  <span>↑ Similar to previous M-Class events</span><span id="ex4">Very High</span>
+                </div>
+                <div class="bar"><div class="fill" style="width:88%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; padding:0 16px 16px; gap:16px;">
+          <div class="card pad">
+            <h3>Alert Command Center</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px">
+              <div>
+                <div style="color:rgba(255,255,255,.75);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.35px">Status</div>
+                <div style="font-size:22px;font-weight:1000;margin-top:8px" id="alertStatus">🟠 Warning</div>
+              </div>
+              <div class="status-chip"><span class="chip-pulse"></span> Live</div>
+            </div>
+            <div style="margin-top:14px;color:rgba(255,255,255,.65);font-size:12.5px;line-height:1.6">
+              Severity is derived from forecast probability and predicted class.
+            </div>
+          </div>
+
+          <div class="card alert-list">
+            <h3 style="padding:0 14px">Alert history</h3>
+            <div style="margin-top:12px">
+              <div class="alert-item"><div><div class="alert-meta">14:35</div><div style="font-weight:900;margin-top:4px">M-Class Warning</div></div><div class="sev elev">🟡</div></div>
+              <div class="alert-item"><div><div class="alert-meta">15:12</div><div style="font-weight:900;margin-top:4px">High X-Ray Spike</div></div><div class="sev warn">🟠</div></div>
+              <div class="alert-item"><div><div class="alert-meta">16:04</div><div style="font-weight:900;margin-top:4px">Forecast Triggered</div></div><div class="sev crit">🔴</div></div>
+            </div>
+          </div>
+
+          <div class="card pad">
+            <h3>Space Weather Risk Assessment</h3>
+            <div class="grid risk-grid" style="margin-top:10px">
+              <div class="card risk-card"><div class="top"><div class="name">GPS Systems</div><div class="risk-score elev">Medium Risk</div></div><div class="bar"><div class="fill" style="width:62%"></div></div></div>
+              <div class="card risk-card"><div class="top"><div class="name">Satellite Communication</div><div class="risk-score crit">High Risk</div></div><div class="bar"><div class="fill" style="width:78%;background:linear-gradient(90deg, rgba(255,92,0,.85), rgba(255,92,0,.15))"></div></div></div>
+              <div class="card risk-card"><div class="top"><div class="name">Aviation</div><div class="risk-score safe">Low Risk</div></div><div class="bar"><div class="fill" style="width:28%;background:linear-gradient(90deg, rgba(39,227,155,.85), rgba(39,227,155,.15))"></div></div></div>
+              <div class="card risk-card"><div class="top"><div class="name">Power Grid</div><div class="risk-score safe">Low Risk</div></div><div class="bar"><div class="fill" style="width:35%;background:linear-gradient(90deg, rgba(39,227,155,.85), rgba(39,227,155,.15))"></div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1.1fr .9fr; padding:0 16px 16px; gap:16px;">
+          <div class="card pad">
+            <h3>Forecast Timeline</h3>
+            <div style="display:grid;grid-template-columns: repeat(4, 1fr); gap:12px; margin-top:12px">
+              <div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(5,8,22,.35)">
+                <div style="color:rgba(255,255,255,.75);font-weight:900;letter-spacing:.35px;text-transform:uppercase;font-size:12.5px">Now</div>
+                <div style="font-size:20px;font-weight:1100;margin-top:10px" id="tNow">42%</div>
+              </div>
+              <div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(5,8,22,.35)">
+                <div style="color:rgba(255,255,255,.75);font-weight:900;letter-spacing:.35px;text-transform:uppercase;font-size:12.5px">15 min</div>
+                <div style="font-size:20px;font-weight:1100;margin-top:10px" id="t15">67%</div>
+              </div>
+              <div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(5,8,22,.35)">
+                <div style="color:rgba(255,255,255,.75);font-weight:900;letter-spacing:.35px;text-transform:uppercase;font-size:12.5px">30 min</div>
+                <div style="font-size:20px;font-weight:1100;margin-top:10px" id="t30">87%</div>
+              </div>
+              <div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(5,8,22,.35)">
+                <div style="color:rgba(255,255,255,.75);font-weight:900;letter-spacing:.35px;text-transform:uppercase;font-size:12.5px">1 Hour</div>
+                <div style="font-size:20px;font-weight:1100;margin-top:10px" id="t1h">78%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card copilot">
+            <div class="pad" style="padding-bottom:0">
+              <h3>AI Space Weather Copilot</h3>
+              <div style="color:rgba(255,255,255,.65);font-size:12.5px;margin-top:8px;line-height:1.6">
+                Operator questions answered with mission context.
+              </div>
+            </div>
+            <div class="chat-log" id="chatLog"></div>
+            <div class="chat-actions">
+              <textarea id="chatInput" placeholder="Ask: Why is flare risk high?" ></textarea>
+              <button class="btn primary" id="chatSend" type="button">Send</button>
+            </div>
+            <div style="padding:14px; padding-top:0; display:flex; gap:10px; flex-wrap:wrap">
+              <button class="btn" type="button" data-prompt="Why is flare risk high?">Why is flare risk high?</button>
+              <button class="btn" type="button" data-prompt="Explain M-Class flare." >Explain M-Class flare.</button>
+              <button class="btn" type="button" data-prompt="Show previous events." >Show previous events.</button>
+              <button class="btn" type="button" data-prompt="What's causing the alert?">What's causing the alert?</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr; padding:0 16px 16px; gap:16px;">
+          <div class="card pad">
+            <h3>Historical Flare Explorer</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn" type="button" data-hist="Today">Today</button>
+              <button class="btn" type="button" data-hist="Week">Week</button>
+              <button class="btn" type="button" data-hist="Month">Month</button>
+              <button class="btn" type="button" data-hist="Year">Year</button>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn" type="button" data-classf="X-Class">X-Class</button>
+              <button class="btn" type="button" data-classf="M-Class">M-Class</button>
+              <button class="btn" type="button" data-classf="C-Class">C-Class</button>
+            </div>
+            <div style="margin-top:16px;border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(5,8,22,.35)">
+              <div style="color:rgba(255,255,255,.75);font-size:12.5px;font-weight:900;text-transform:uppercase;letter-spacing:.35px">Selected Event</div>
+              <div style="font-size:16px;font-weight:1000;margin-top:8px" id="histTitle">M-Class Flare • Simulated</div>
+              <div style="color:rgba(255,255,255,.72);font-size:13px;margin-top:8px;line-height:1.6" id="histDetails">
+                Click to view Peak Time, Duration, Intensity, and Impact.
+              </div>
+              <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap">
+                <button class="btn primary" type="button" id="histClick">Simulate Click</button>
+                <div class="status-chip" style="height:fit-content"><span class="chip-pulse"></span> Timeline View</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card pad">
+            <h3>What-If Simulation (Team Secret Weapon)</h3>
+            <div style="margin-top:12px;color:rgba(255,255,255,.70);font-size:13px;line-height:1.6">
+              Adjust predicted flare intensity and instantly see how risk shifts.
+            </div>
+            <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+              <label style="color:rgba(255,255,255,.78);font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:.35px">Intensity</label>
+              <input id="intensity" type="range" min="-10" max="20" value="0" step="1" style="width:260px" />
+              <div class="status-chip" style="margin-left:auto"><span class="chip-pulse"></span><span id="intensityVal">+0%</span></div>
+            </div>
+            <div style="margin-top:14px" class="grid risk-grid">
+              <div class="card risk-card"><div class="top"><div class="name">GPS Systems</div><div class="risk-score" id="gpsRisk">Medium → </div></div><div class="bar"><div class="fill" id="gpsFill" style="width:62%"></div></div></div>
+              <div class="card risk-card"><div class="top"><div class="name">Communication</div><div class="risk-score" id="commRisk">High → </div></div><div class="bar"><div class="fill" id="commFill" style="width:78%;background:linear-gradient(90deg, rgba(255,92,0,.85), rgba(255,92,0,.15))"></div></div></div>
+            </div>
+            <div style="margin-top:12px;color:rgba(255,255,255,.62);font-size:12.5px;line-height:1.6">
+              This is a frontend-only simulation for presentation.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ARCHITECTURE -->
+    <main id="architecture" class="wrap hidden fade-in">
+      <div class="card">
+        <div class="dashboard-header">
+          <div class="page-title">
+            <div class="big">Architecture Page</div>
+            <div class="small">Aditya-L1 → SoLEXS/HEL1OS → Feature Extraction → Forecast Engine → Alerts</div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn" id="backToDash" type="button">Back to Dashboard</button>
+            <button class="btn primary" id="backToLanding" type="button">Back to Landing</button>
+          </div>
+        </div>
+
+        <div class="card pad" style="margin:16px;">
+          <h3>Mission Data Flow</h3>
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:18px">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div style="padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(5,8,22,.35);font-weight:1000">Aditya-L1</div>
+              <div style="color:rgba(255,255,255,.55);font-weight:900">↓</div>
+              <div style="padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(5,8,22,.35);font-weight:1000">SoLEXS + HEL1OS</div>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div style="color:rgba(255,255,255,.55);font-weight:900">↓</div>
+              <div style="flex:1;min-width:240px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(5,8,22,.35);font-weight:1000">Data Processing</div>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div style="color:rgba(255,255,255,.55);font-weight:900">↓</div>
+              <div style="flex:1;min-width:240px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(5,8,22,.35);font-weight:1000">Feature Extraction</div>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div style="color:rgba(255,255,255,.55);font-weight:900">↓</div>
+              <div style="flex:1;min-width:240px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(5,8,22,.35);font-weight:1000">LSTM/Transformer</div>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div style="color:rgba(255,255,255,.55);font-weight:900">↓</div>
+              <div style="flex:1;min-width:240px;padding:14px 16px;border:1px solid rgba(255,140,0,.35);border-radius:14px;background:rgba(255,140,0,.10);font-weight:1000">Forecast Engine</div>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div style="color:rgba(255,255,255,.55);font-weight:900">↓</div>
+              <div style="flex:1;min-width:240px;padding:14px 16px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(5,8,22,.35);font-weight:1000">SolarSentinel AI</div>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+              <div style="color:rgba(255,255,255,.55);font-weight:900">↓</div>
+              <div style="flex:1;min-width:240px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:rgba(5,8,22,.35);font-weight:1000">Alerts + Dashboard</div>
+            </div>
+          </div>
+
+          <div style="margin-top:18px;color:rgba(255,255,255,.68);font-size:13.5px;line-height:1.7">
+            Frontend mission-control UI powered by simulated data. Charts are rendered client-side.
+            Risk assessment and explainability cards update live to mimic inference outputs.
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="footer"></div>
+    <div style="height:12px"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // ------- Navigation (space pages) -------
+    const landing = document.getElementById('landing');
+    const dashboard = document.getElementById('dashboard');
+    const architecture = document.getElementById('architecture');
+    const show = (id)=>{
+      landing.classList.add('hidden');
+      dashboard.classList.add('hidden');
+      architecture.classList.add('hidden');
+      document.getElementById(id).classList.remove('hidden');
+      document.getElementById(id).classList.add('fade-in');
+      window.scrollTo({top:0, behavior:'smooth'});
+    };
+    document.getElementById('btnDash').onclick = ()=>show('dashboard');
+    document.getElementById('btnArch').onclick = ()=>show('architecture');
+    document.getElementById('heroLaunch').onclick = ()=>show('dashboard');
+    document.getElementById('heroArch').onclick = ()=>show('architecture');
+    document.getElementById('backToDash').onclick = ()=>show('dashboard');
+    document.getElementById('backToLanding').onclick = ()=>show('landing');
+
+    // ------- Scroll reveal (no library) -------
+    (function initReveal(){
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const els = document.querySelectorAll('.reveal');
+      if(!els.length) return;
+      if(prefersReduced){
+        els.forEach(el=>el.classList.add('is-visible'));
+        return;
+      }
+      const io = new IntersectionObserver((entries)=>{
+        entries.forEach(entry=>{
+          if(entry.isIntersecting){
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { root:null, threshold:0.15 });
+      els.forEach(el=>io.observe(el));
+    })();
+
+    // ------- Charts (simulated live) -------
+
+    const labels = Array.from({length: 60}, (_,i)=> i+1);
+
+    const randomSeries = (base, amp)=> labels.map((i, idx)=>{
+      const t = idx/labels.length;
+      const wave = Math.sin(t*7.2)*amp*0.55 + Math.sin(t*2.2)*amp*0.25;
+      const spike = (idx>38 && idx<46) ? amp*(0.8 + (idx-38)/8) : 0;
+      return base + wave + spike;
+    });
+
+    const fmt = (n)=> Math.round(n*10)/10;
+
+    function buildChart(ctx, color, label, options={}){
+      return new Chart(ctx, {
+        type:'line',
+        data:{
+          labels,
+          datasets:[{
+            label,
+            data: randomSeries(options.base ?? 14, options.amp ?? 7).map(fmt),
+            borderColor: color,
+            backgroundColor: color.replace('1)', '.18)'),
+            tension: 0.35,
+            pointRadius: 0,
+            borderWidth: 2,
+            fill: true,
+            ...options.dataset
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{ legend:{ display:false }, tooltip:{ enabled:true, mode:'index', intersect:false } },
+          scales:{
+            x:{ grid:{ display:false }, ticks:{ color:'rgba(255,255,255,.55)', maxTicksLimit:6 } },
+            y:{ grid:{ color:'rgba(255,255,255,.08)' }, ticks:{ color:'rgba(255,255,255,.6)', callback:(v)=>v } }
+          }
+        }
+      });
+    }
+
+    const ctxS = document.getElementById('chartSolexs').getContext('2d');
+    const ctxH = document.getElementById('chartHelios').getContext('2d');
+    const ctxC = document.getElementById('chartCombined').getContext('2d');
+
+    const cS = buildChart(ctxS, 'rgba(255,140,0,1)', 'SoLEXS', {base: 14, amp: 8});
+    const cH = buildChart(ctxH, 'rgba(90,140,255,1)', 'HEL1OS', {base: 10, amp: 7});
+
+    const forecastStart = 40;
+    const forecastEnd = 52;
+
+    const combined = new Chart(ctxC, {
+      type:'line',
+      data:{
+        labels,
+        datasets:[
+          {
+            label:'Soft X-ray',
+            data: randomSeries(14, 8).map(fmt),
+            borderColor: 'rgba(255,140,0,1)',
+            backgroundColor: 'rgba(255,140,0,.18)',
+            tension: 0.35,
+            pointRadius: 0,
+            borderWidth: 2,
+            fill: true
+          },
+          {
+            label:'Hard X-ray',
+            data: randomSeries(10, 7).map(fmt),
+            borderColor: 'rgba(90,140,255,1)',
+            backgroundColor: 'rgba(90,140,255,.16)',
+            tension: 0.35,
+            pointRadius: 0,
+            borderWidth: 2,
+            fill: true
+          }
+        ]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{ legend:{ display:false }, tooltip:{ enabled:true, mode:'index', intersect:false } },
+        scales:{
+          x:{ grid:{ display:false }, ticks:{ color:'rgba(255,255,255,.55)', maxTicksLimit:6 } },
+          y:{ grid:{ color:'rgba(255,255,255,.08)' }, ticks:{ color:'rgba(255,255,255,.6)' } }
+        },
+        plugins2: {}
+      },
+      plugins:[{
+        id:'forecastWindow',
+        beforeDatasetsDraw(chart, args, pluginOptions){
+          const {ctx, chartArea, scales:{x}} = chart;
+          if(!chartArea) return;
+          const xScale = x;
+          const startIndex = forecastStart-1;
+          const endIndex = forecastEnd-1;
+          const xStart = xScale.getPixelForValue(chart.data.labels[startIndex]);
+          const xEnd = xScale.getPixelForValue(chart.data.labels[endIndex]);
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,.06)';
+          ctx.strokeStyle = 'rgba(255,140,0,.25)';
+          ctx.lineWidth = 1;
+          ctx.fillRect(xStart, chartArea.top, xEnd-xStart, chartArea.bottom-chartArea.top);
+          ctx.strokeRect(xStart, chartArea.top, xEnd-xStart, chartArea.bottom-chartArea.top);
+          ctx.restore();
+        }
+      }]
+    });
+
+    // Live update loop
+    function tick(chart){
+      const bump = ()=> (Math.random()-0.5);
+      chart.data.datasets.forEach((ds, di)=>{
+        const newData = ds.data.map((v, i)=>{
+          const t = i/chart.data.labels.length;
+          const spike = (i>38 && i<46) ? (di===0?1:1)*(8*(0.25 + t)) : 0;
+          return fmt(v + bump()*0.55 + Math.sin(t*10)*0.25 + spike*0.02);
+        });
+        ds.data = newData;
+      });
+      chart.update('none');
+    }
+
+    setInterval(()=>{
+      tick(cS);
+      tick(cH);
+      tick(combined);
+    }, 1500);
+
+    // ------- Copilot (simple deterministic responses) -------
+    const chatLog = document.getElementById('chatLog');
+    const chatInput = document.getElementById('chatInput');
+    const pushMsg = (text, who)=>{
+      const d = document.createElement('div');
+      d.className = 'msg ' + (who==='user' ? 'user' : 'ai');
+      d.textContent = text;
+      chatLog.appendChild(d);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    };
+
+    const respond = (q)=>{
+      const qq = q.toLowerCase();
+      if(qq.includes('risk high') || qq.includes('why flare')){
+        return "Risk is high because SoLEXS shows rising soft X-ray intensity and HEL1OS detects a hard X-ray spike. The model also matches historical precursors from previous M-class events.";
+      }
+      if(qq.includes('explain m-class') || qq.includes('m-class')){
+        return "An M-class flare typically produces strong X-ray emission. The forecast engine combines temporal morphology (rise/peak profile) with precursor similarity and outputs class probability for operator readiness.";
+      }
+      if(qq.includes('previous')){
+        return "Similar M-class episodes were simulated: the strongest overlap occurred when a hard spike followed a sustained soft increase. That precursor pattern is weighted heavily in the confidence score.";
+      }
+      if(qq.includes('causing') || qq.includes('causes') || qq.includes('what') ){
+        return "The alert is driven by the synchronized increase in soft X-ray trend plus the onset of a hard X-ray spike inside the forecast window. That co-evolution is treated as a strong physical precursor.";
+      }
+      return "I can break down the forecast signals: soft trend, hard spike, historical precursor match, and similarity to prior M-class events. Ask for a specific factor.";
+    };
+
+    function send(){
+      const q = chatInput.value.trim();
+      if(!q) return;
+      pushMsg(q,'user');
+      chatInput.value='';
+      setTimeout(()=>pushMsg(respond(q),'ai'), 380);
+    }
+
+    document.getElementById('chatSend').onclick = send;
+    chatInput.addEventListener('keydown',(e)=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); }});
+
+    document.querySelectorAll('[data-prompt]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const p = btn.getAttribute('data-prompt');
+        chatInput.value = p;
+        send();
+      };
+    });
+
+    // ------- Historical explorer simulation -------
+    const histTitle = document.getElementById('histTitle');
+    const histDetails = document.getElementById('histDetails');
+    let filterWindow = 'Today';
+    let filterClass = 'M-Class';
+
+    document.querySelectorAll('[data-hist]').forEach(b=>{
+      b.onclick = ()=>{ filterWindow = b.getAttribute('data-hist'); updateHist(); };
+    });
+    document.querySelectorAll('[data-classf]').forEach(b=>{
+      b.onclick = ()=>{ filterClass = b.getAttribute('data-classf'); updateHist(); };
+    });
+
+    function updateHist(){
+      histTitle.textContent = `${filterClass} Flare • ${filterWindow} View (Simulated)`;
+      histDetails.innerHTML = `Peak Time: <b>16:${String(Math.floor(Math.random()*60)).padStart(2,'0')}</b><br/>Duration: <b>${Math.floor(22+Math.random()*18)} min</b><br/>Intensity: <b>${filterClass}</b><br/>Impact: <b>${filterClass==='X-Class'?'Extreme':'Moderate to Elevated'}</b>`;
+    }
+    document.getElementById('histClick').onclick = ()=> updateHist();
+
+    // ------- What-if simulation -------
+    const intensity = document.getElementById('intensity');
+    const intensityVal = document.getElementById('intensityVal');
+    const gpsRisk = document.getElementById('gpsRisk');
+    const commRisk = document.getElementById('commRisk');
+    const gpsFill = document.getElementById('gpsFill');
+    const commFill = document.getElementById('commFill');
+
+    const setRisk = (el, fillEl, val, mapping)=>{
+      const cls = mapping(val).cls;
+      el.className = 'risk-score ' + cls;
+      el.textContent = mapping(val).text;
+      fillEl.style.width = mapping(val).width;
+      fillEl.style.background = mapping(val).bg;
+    };
+
+    function mapGPS(pct){
+      // base 62% => medium; increasing moves to critical
+      const x = Math.max(-10, Math.min(20, pct));
+      const score = Math.round(44 + (62-44) + x*1.0);
+      if(score < 55) return {cls:'safe', text:'Low → Medium', width:'40%', bg:'linear-gradient(90deg, rgba(39,227,155,.85), rgba(39,227,155,.15))'};
+      if(score < 70) return {cls:'elev', text:'Medium → High', width:'62%', bg:'linear-gradient(90deg, rgba(255,204,102,.85), rgba(255,204,102,.15))'};
+      return {cls:'crit', text:'High → Critical', width:'78%', bg:'linear-gradient(90deg, rgba(255,92,0,.85), rgba(255,92,0,.15))'};
+    }
+
+    function mapCOMM(pct){
+      const x = Math.max(-10, Math.min(20, pct));
+      const score = 50 + x*1.4;
+      if(score < 55) return {cls:'safe', text:'Low → Medium', width:'45%', bg:'linear-gradient(90deg, rgba(39,227,155,.85), rgba(39,227,155,.15))'};
+      if(score < 72) return {cls:'elev', text:'Medium → High', width:'64%', bg:'linear-gradient(90deg, rgba(255,204,102,.85), rgba(255,204,102,.15))'};
+      return {cls:'crit', text:'High → Critical', width:'82%', bg:'linear-gradient(90deg, rgba(255,92,0,.85), rgba(255,92,0,.15))'};
+    }
+
+    function applyIntensity(){
+      intensityVal.textContent = `${intensity.value>=0?'+':''}${intensity.value}%`;
+      setRisk(gpsRisk, gpsFill, Number(intensity.value), mapGPS);
+      // communication base starts higher in the UI
+      setRisk(commRisk, commFill, Number(intensity.value), mapCOMM);
+    }
+    intensity.addEventListener('input', applyIntensity);
+    applyIntensity();
+
+    // initial states
+    updateHist();
+    gpsRisk.className = 'risk-score elev';
+    commRisk.className = 'risk-score crit';
+  </script>
+</body>
+</html>
+
